@@ -3,7 +3,7 @@ import io
 import numpy as np
 import onnxruntime as ort
 import requests
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify  # Tumeondoa render_template hapa
 from flask_cors import CORS
 from PIL import Image
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -12,7 +12,6 @@ app = Flask(__name__)
 CORS(app)  # Inaruhusu frontend kuwasiliana na backend bila blockages
 
 # 1. Njia ya faili la ONNX (Imebadilishwa ili isome folda la mradi Render)
-# Weka faili lako la 'facial_recognition_mobilenet.onnx' folda moja na hii app.py
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "facial_recognition_mobilenet.onnx")
 
 # Pakia ONNX Session mara moja tu wakati server inaanza
@@ -50,10 +49,13 @@ def preprocess_image(image_bytes):
 def ping():
     return jsonify({'status': 'Iko macho!', 'message': 'Keep-alive imefanikiwa.'}), 200
 
-# 3. Njia Kuu (Home Route)
+# 3. Njia Kuu (Home Route) - SASA INARUDISHA JSON, HAITAFUTI TENA INDEX.HTML
 @app.route('/')
 def home():
-    return render_template('index.html')
+    return jsonify({
+        'status': 'success',
+        'message': 'Facial Recognition API ipo hai na tayari kupokea picha kupitia endpoint ya /predict'
+    }), 200
 
 # 4. Njia ya Utabiri (Prediction Route)
 @app.route('/predict', methods=['POST'])
@@ -89,7 +91,6 @@ def predict():
 
 # Mfumo wa kuzuia server isilale (Self-Ping Scheduler)
 def keep_alive_ping():
-    # Hapa weka link ya mradi wako utakayoipata Render baada ya ku-deploy
     RENDER_APP_URL = os.environ.get("RENDER_EXTERNAL_URL", "http://localhost:5000")
     try:
         url = f"{RENDER_APP_URL.rstrip('/')}/ping"
@@ -104,6 +105,5 @@ scheduler.add_job(func=keep_alive_ping, trigger="interval", minutes=10)
 scheduler.start()
 
 if __name__ == '__main__':
-    # Render inahitaji port isomeke kutoka kwenye 'Environment Variables'
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)
